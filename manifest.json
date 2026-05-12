@@ -1,0 +1,22 @@
+{
+    "name": "上课模拟器",
+    "short_name": "上课模拟器",
+    "description": "一款有趣的校园生活模拟游戏，体验16节课的校园时光",
+    "start_url": "index.html",
+    "display": "standalone",
+    "background_color": "#1a1a2e",
+    "theme_color": "#FF6B35",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

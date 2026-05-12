@@ -1,0 +1,3141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FF6B35">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>上课模拟器 - 你敢翘课吗？</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B35;
+            --secondary: #FFD23F;
+            --accent: #4ECDC4;
+            --danger: #FF4757;
+            --success: #2ED573;
+            --dark: #2F3542;
+            --light: #F1F2F6;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 5px; }
+            .game-container { border-radius: 16px; }
+            .screen { padding: 20px; min-height: auto; }
+            .title { font-size: 28px; }
+            .stats-bar { padding: 12px 15px; flex-wrap: wrap; gap: 10px; }
+            .stat-value { font-size: 18px; }
+            .class-title { font-size: 22px; }
+            .choice-card { padding: 15px 10px; }
+            .choice-icon { font-size: 36px; }
+            .choice-title { font-size: 16px; }
+            .choice-container { gap: 10px; }
+            .btn { padding: 12px 30px; font-size: 16px; }
+        }
+
+        @media (max-width: 400px) {
+            .title { font-size: 24px; }
+            .stats-bar { justify-content: space-around; }
+            .stat-item { flex: 1; min-width: 60px; }
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 700px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 24px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            padding: 30px;
+            min-height: 580px;
+            flex-direction: column;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .title {
+            font-size: 42px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #FF6B35, #FFD23F, #FF6B35);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradient 3s ease infinite;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        @keyframes gradient {
+            0%, 100% { background-position: 0% center; }
+            50% { background-position: 100% center; }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            padding: 14px 40px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #FF6B35, #FF8C5A);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #4ECDC4, #45B7AA);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #FF4757, #FF6B7A);
+            color: white;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn-group.vertical {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #2C3E50, #34495E);
+            padding: 18px 25px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .happiness-value {
+            color: var(--secondary);
+            transition: all 0.3s ease;
+        }
+
+        .happiness-value.danger {
+            color: var(--danger);
+            animation: pulse 0.5s ease infinite;
+        }
+
+        .class-info {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .class-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .teacher-card {
+            background: linear-gradient(135deg, #F8F9FA, #E9ECEF);
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+
+        .teacher-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .teacher-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .teacher-type.danger { background: #FF4757; color: white; }
+        .teacher-type.warning { background: #FFA502; color: white; }
+        .teacher-type.safe { background: #2ED573; color: white; }
+        .teacher-type.chaos { background: #A55EEA; color: white; }
+
+        .risk-hint {
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .risk-hint.low {
+            background: #D5F5E3;
+            border-left: 4px solid var(--success);
+            color: #27AE60;
+        }
+
+        .risk-hint.medium {
+            background: #FEF9E7;
+            border-left: 4px solid var(--secondary);
+            color: #B7950B;
+        }
+
+        .risk-hint.high {
+            background: #FDEDEC;
+            border-left: 4px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .choice-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: auto;
+            margin-bottom: 20px;
+        }
+
+        .choice-card {
+            flex: 1;
+            max-width: 200px;
+            padding: 25px 15px;
+            border-radius: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .choice-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        .choice-card.attend {
+            background: linear-gradient(135deg, #E8F8F5, #D5F5E3);
+            border-color: var(--success);
+        }
+
+        .choice-card.skip {
+            background: linear-gradient(135deg, #FDEBD0, #FAD7A0);
+            border-color: var(--primary);
+        }
+
+        .choice-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .choice-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .choice-desc {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .choice-effect {
+            margin-top: 10px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .effect-positive { background: rgba(46, 213, 115, 0.2); color: var(--success); }
+        .effect-negative { background: rgba(255, 71, 87, 0.2); color: var(--danger); }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 35px;
+            border-radius: 24px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-icon {
+            font-size: 70px;
+            margin-bottom: 15px;
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 15px;
+        }
+
+        .modal-message {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.7;
+        }
+
+        .event-box {
+            padding: 18px;
+            border-radius: 12px;
+            margin: 15px 0;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .event-box.success { background: #D5F5E3; border-left: 5px solid var(--success); }
+        .event-box.danger { background: #FDEDEC; border-left: 5px solid var(--danger); }
+        .event-box.warning { background: #FEF9E7; border-left: 5px solid var(--secondary); }
+        .event-box.info { background: #EBF5FB; border-left: 5px solid var(--accent); }
+
+        .puzzle-container {
+            margin: 20px 0;
+        }
+
+        .puzzle-question {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 18px;
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 8px;
+            background: #E0E0E0;
+            border-radius: 4px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .timer-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--danger), var(--secondary));
+            border-radius: 4px;
+            transition: width 0.1s linear;
+        }
+
+        .puzzle-input {
+            width: 100%;
+            padding: 14px;
+            font-size: 20px;
+            border: 3px solid #DDD;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .puzzle-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .puzzle-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .puzzle-option {
+            padding: 14px;
+            font-size: 16px;
+            border: 2px solid #DDD;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .puzzle-option:hover {
+            border-color: var(--primary);
+            background: #FFF5F0;
+            transform: scale(1.02);
+        }
+
+        .puzzle-option.correct {
+            border-color: var(--success);
+            background: #D5F5E3;
+        }
+
+        .puzzle-option.wrong {
+            border-color: var(--danger);
+            background: #FADBD8;
+        }
+
+        .mini-game-container {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .mini-game-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .mini-game-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .mini-game-board {
+            display: grid;
+            gap: 4px;
+            background: #95A5A6;
+            padding: 8px;
+            border-radius: 10px;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #ECF0F1;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 18px;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .cell:hover:not(.revealed):not(.flagged) {
+            background: #D5DBDB;
+        }
+
+        .cell.revealed { background: #BDC3C7; }
+        .cell.flagged { background: #F39C12; cursor: pointer; }
+        .cell.mine { background: var(--danger); }
+
+        .cell[data-num="1"] { color: #3498DB; }
+        .cell[data-num="2"] { color: #27AE60; }
+        .cell[data-num="3"] { color: #E74C3C; }
+        .cell[data-num="4"] { color: #8E44AD; }
+
+        .exam-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .exam-title {
+            font-size: 26px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--dark);
+        }
+
+        .reaction-game {
+            text-align: center;
+        }
+
+        .reaction-target {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--danger), #FF6B7A);
+            position: absolute;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 8px 25px rgba(255, 71, 87, 0.4);
+            animation: pulse 0.8s ease infinite;
+            z-index: 10;
+        }
+
+        .reaction-target::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border-radius: 50%;
+        }
+
+        .reaction-target:hover {
+            transform: scale(1.05);
+        }
+
+        .reaction-area {
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(135deg, #F8F9FA, #E9ECEF);
+            border-radius: 16px;
+            position: relative;
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .reaction-instruction {
+            font-size: 20px;
+            color: #888;
+        }
+
+        .reaction-score {
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 15px 0;
+        }
+
+        .ending-container {
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .ending-icon {
+            font-size: 100px;
+            margin-bottom: 20px;
+            animation: bounce 1s ease infinite;
+        }
+
+        .ending-title {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .ending-desc {
+            font-size: 17px;
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        .final-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .final-stat {
+            background: linear-gradient(135deg, #F8F9FA, #E9ECEF);
+            padding: 18px;
+            border-radius: 14px;
+        }
+
+        .final-stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .final-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .high-score {
+            margin-top: 25px;
+            padding: 18px;
+            background: linear-gradient(135deg, #FFF9C4, #FFECB3);
+            border-radius: 14px;
+        }
+
+        .high-score-title {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .high-score-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .tips {
+            margin-top: 25px;
+            padding: 18px;
+            background: linear-gradient(135deg, #E3F2FD, #BBDEFB);
+            border-radius: 14px;
+        }
+
+        .tips-title {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .tips-list {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.7;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #E0E0E0;
+            border-radius: 3px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            color: white;
+            z-index: 2000;
+            animation: slideDown 0.5s ease;
+        }
+
+        .notification.success { background: var(--success); }
+        .notification.error { background: var(--danger); }
+        .notification.warning { background: var(--secondary); color: var(--dark); }
+
+        @keyframes slideDown {
+            from { top: -100px; opacity: 0; }
+            to { top: 20px; opacity: 1; }
+        }
+
+        .sequence-display {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .seq-num {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-size: 22px;
+            font-weight: 700;
+            border-radius: 10px;
+        }
+
+        .seq-inputs {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .seq-input {
+            width: 45px;
+            height: 45px;
+            text-align: center;
+            font-size: 18px;
+            border: 2px solid #DDD;
+            border-radius: 10px;
+        }
+
+        .phase-indicator {
+            text-align: center;
+            margin-bottom: 15px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .low-happiness-warning {
+            background: linear-gradient(135deg, #FDEDEC, #FADBD8);
+            border: 2px solid var(--danger);
+            padding: 12px;
+            border-radius: 10px;
+            margin: 10px 0;
+            color: var(--danger);
+            font-weight: 600;
+            animation: pulse 1s ease infinite;
+        }
+
+        .classroom-scene {
+            background: linear-gradient(135deg, #FFF8E1, #FFECB3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .teacher-area {
+            text-align: center;
+            padding: 15px;
+            background: #FFE0B2;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .teacher {
+            font-size: 60px;
+            transition: all 0.3s ease;
+        }
+
+        .teacher.suspicious {
+            animation: lookAround 0.5s ease;
+            transform: scale(1.2);
+        }
+
+        .teacher.angry {
+            transform: scale(1.3);
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes lookAround {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-15deg); }
+            75% { transform: rotate(15deg); }
+        }
+
+        .teacher-status {
+            font-size: 16px;
+            color: #666;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .student-desk {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .phone, .snack, .book {
+            font-size: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .phone:hover, .snack:hover, .book:hover {
+            transform: scale(1.1);
+        }
+
+        .phone.active, .snack.active, .book.active {
+            animation: bounce 0.3s ease;
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.5);
+        }
+
+        .slacking-bar {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .slacking-timer {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .slacking-timer.warning {
+            color: var(--danger);
+            animation: pulse 0.5s infinite;
+        }
+
+        .slacking-meter {
+            width: 80%;
+            height: 20px;
+            background: #E0E0E0;
+            border-radius: 10px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+
+        .slacking-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), var(--primary), var(--danger));
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .slacking-label {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .sudoku-game {
+            text-align: center;
+        }
+
+        .sudoku-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .sudoku-info {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .sudoku-board {
+            display: inline-grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 1px;
+            background: #333;
+            border: 3px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            max-width: 100%;
+        }
+
+        .sudoku-cell {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #ddd;
+        }
+
+        .sudoku-cell:hover {
+            background: #f0f0f0;
+        }
+
+        .sudoku-cell.fixed {
+            background: #e8f4e8;
+            color: #2c5f2d;
+            cursor: default;
+        }
+
+        .sudoku-cell.selected {
+            background: #ffe6b3;
+        }
+
+        .sudoku-cell.error {
+            background: #ffcccc;
+            color: #cc0000;
+        }
+
+        .sudoku-cell:nth-child(3n) {
+            border-right: 2px solid #333;
+        }
+
+        .sudoku-cell:nth-child(9n) {
+            border-right: none;
+        }
+
+        .sudoku-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid #333;
+        }
+
+        .sudoku-numpad {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .sudoku-num-btn {
+            width: 38px;
+            height: 38px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sudoku-num-btn:hover {
+            background: #f0f0f0;
+            transform: scale(1.1);
+        }
+
+        .sudoku-num-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, var(--accent), #3DB9B0);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .event-log {
+            max-height: 100px;
+            overflow-y: auto;
+            font-size: 13px;
+            color: #666;
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .event-log div {
+            padding: 3px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div id="startScreen" class="screen active">
+            <h1 class="title">🎓 上课模拟器</h1>
+            <p class="subtitle">一学期的艰难抉择，你是去上课还是翘课？</p>
+            
+            <div style="text-align: center; margin: 15px 0; font-size: 14px; color: #666;">
+                📊 16节课 + 期中期末考试 | ⚡ 每节课快速决策 | 🎮 翘课玩小游戏
+            </div>
+
+            <div class="btn-group vertical">
+                <button class="btn btn-primary" onclick="startGame()">
+                    🚀 开始游戏
+                </button>
+            </div>
+
+            <div class="high-score">
+                <div class="high-score-title">🏆 最高快乐值</div>
+                <div class="high-score-value" id="highScore">0</div>
+            </div>
+
+            <div class="tips">
+                <div class="tips-title">💡 生存指南</div>
+                <div class="tips-list">
+                    • 快乐值归零 = 退学，游戏失败<br>
+                    • 每节课会显示老师和风险提示<br>
+                    • 翘课高风险高回报，老师可能随时出现！<br>
+                    • 期中期末考试很重要，影响最终结局
+                </div>
+            </div>
+        </div>
+
+        <div id="classScreen" class="screen">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-label">快乐值</div>
+                    <div class="stat-value happiness-value" id="happiness">100</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">出勤</div>
+                    <div class="stat-value" id="attendance">0/16</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">课时</div>
+                    <div class="stat-value" id="currentClass">1/16</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">请假</div>
+                    <div class="stat-value" id="leaveRequests">3次</div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="classProgress" style="width: 0%"></div>
+            </div>
+
+            <div class="class-info">
+                <div class="phase-indicator" id="phaseIndicator">🌱 前期试探</div>
+                <div class="class-title" id="classTitle">第 1 节 课</div>
+                <div id="lowHappinessWarning" class="low-happiness-warning" style="display: none;">
+                    ⚠️ 快乐值告急！再低就要退学了！
+                </div>
+            </div>
+
+            <div class="teacher-card" id="teacherCard">
+                <div class="teacher-name" id="teacherName">👨‍🏫 王教授</div>
+                <div id="teacherTags"></div>
+                <div class="risk-hint" id="riskHint"></div>
+            </div>
+
+            <div class="choice-container">
+                <div class="choice-card attend" onclick="attendClass()">
+                    <div class="choice-icon">📚</div>
+                    <div class="choice-title">去上课</div>
+                    <div class="choice-desc">老老实实听课<br>安全但有点无聊</div>
+                    <div class="choice-effect effect-negative" id="attendEffect">快乐值 -5</div>
+                </div>
+
+                <div class="choice-card skip" onclick="skipClass()">
+                    <div class="choice-icon">🎮</div>
+                    <div class="choice-title">翘课！</div>
+                    <div class="choice-desc">溜出去玩游戏<br>刺激有风险</div>
+                    <div class="choice-effect effect-positive" id="skipEffect">快乐值 +8</div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 15px;">
+                <button class="btn btn-secondary" id="leaveBtn" onclick="requestLeave()" style="font-size: 14px; padding: 10px 25px;">
+                    📝 请假（还剩<span id="leaveBtnCount">3</span>次）
+                </button>
+            </div>
+        </div>
+
+        <div id="miniGameScreen" class="screen">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-label">快乐值</div>
+                    <div class="stat-value" id="mgHappiness">100</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">目标</div>
+                    <div class="stat-value" id="mgTarget">🎯 清空格子</div>
+                </div>
+            </div>
+
+            <div class="mini-game-title" id="miniGameTitle">🎮 翘课小游戏</div>
+
+            <div class="mini-game-container" id="minesweeperContainer">
+                <div class="mini-game-info">
+                    <span>💣 <span id="minesLeft">5</span></span>
+                    <span>⏱️ <span id="mgTimer">0</span>秒</span>
+                    <span>📍 <span id="cellsLeft">0</span>格</span>
+                </div>
+                <div class="mini-game-board" id="miniGameBoard"></div>
+            </div>
+
+            <div class="shooter-game" id="shooterGame" style="display: none;">
+                <canvas id="shooterCanvas" width="400" height="350" style="border: 3px solid #333; border-radius: 10px; background: #1a1a2e; touch-action: none; max-width: 100%;"></canvas>
+                <div class="mini-game-info">
+                    <span>💥 <span id="shooterScore">0</span></span>
+                    <span>❤️ <span id="shooterLives">3</span></span>
+                    <span>⏱️ <span id="shooterTimer">30</span>秒</span>
+                </div>
+                <div id="shooterHint" style="text-align: center; margin-top: 10px; color: #888; font-size: 12px;">
+                    方向键/AD移动 | 空格射击 | 手机触摸拖动+点击射击
+                </div>
+            </div>
+
+            <div class="slacking-game" id="slackingGame" style="display: none;">
+                <div class="classroom-scene">
+                    <div class="teacher-area">
+                        <div class="teacher" id="teacher">👨‍🏫</div>
+                        <div class="teacher-status" id="teacherStatus">正在讲课...</div>
+                    </div>
+                    <div class="student-desk">
+                        <div class="phone" id="phone" onclick="playOnPhone()">📱</div>
+                        <div class="snack" id="snack" onclick="eatSnack()">🍿</div>
+                        <div class="book" id="book" onclick="pretendRead()">📖</div>
+                    </div>
+                    <div class="slacking-bar">
+                        <div class="slacking-timer" id="slackingTimer">⏱️ 剩余 <span id="slackingTimeLeft">15</span> 秒</div>
+                        <div class="slacking-meter">
+                            <div class="slacking-fill" id="slackingFill"></div>
+                        </div>
+                        <div class="slacking-label">摸鱼程度</div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-btn" id="pretendBtn" onclick="pretendWorking()" style="font-size: 12px; padding: 8px 15px;">
+                            🎭 掩饰（剩余<span id="pretendCount">5</span>次）
+                        </button>
+                    </div>
+                    <div class="event-log" id="eventLog"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="puzzleScreen" class="screen">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-label">剩余时间</div>
+                    <div class="stat-value" id="puzzleTimer" style="color: var(--danger);">10</div>
+                </div>
+            </div>
+
+            <div class="event-box warning" style="text-align: center;">
+                <div style="font-size: 40px; margin-bottom: 10px;">📋</div>
+                <div style="font-size: 22px; font-weight: 600;">老师突然签到！</div>
+                <div style="font-size: 14px; color: #666;">快完成谜题，证明你在场！</div>
+            </div>
+
+            <div class="timer-bar">
+                <div class="timer-progress" id="puzzleProgress" style="width: 100%"></div>
+            </div>
+
+            <div class="puzzle-container">
+                <div class="puzzle-question" id="puzzleQuestion"></div>
+                <div id="puzzleContent"></div>
+            </div>
+        </div>
+
+        <div id="examScreen" class="screen">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-label">快乐值</div>
+                    <div class="stat-value" id="examHappiness">100</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">阶段</div>
+                    <div class="stat-value" id="examPhase">期中</div>
+                </div>
+                <div class="stat-item" id="examTimerContainer" style="display: none;">
+                    <div class="stat-label">剩余时间</div>
+                    <div class="stat-value" id="examTimer" style="color: var(--danger);">30</div>
+                </div>
+            </div>
+
+            <div class="exam-container" id="examContainer"></div>
+        </div>
+
+        <div id="resultScreen" class="screen">
+            <div class="ending-container">
+                <div class="ending-icon" id="endingIcon">🎓</div>
+                <div class="ending-title" id="endingTitle">游戏结束</div>
+                <div class="ending-desc" id="endingDesc"></div>
+
+                <div class="final-stats">
+                    <div class="final-stat">
+                        <div class="final-stat-label">最终快乐值</div>
+                        <div class="final-stat-value" id="finalHappiness">0</div>
+                    </div>
+                    <div class="final-stat">
+                        <div class="final-stat-label">出勤率</div>
+                        <div class="final-stat-value" id="finalAttendance">0%</div>
+                    </div>
+                    <div class="final-stat">
+                        <div class="final-stat-label">结局评价</div>
+                        <div class="final-stat-value" id="finalGrade">-</div>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="startGame()">
+                        🔄 再来一局
+                    </button>
+                    <button class="btn btn-secondary" onclick="goHome()">
+                        🏠 返回主页
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <div class="modal-icon" id="modalIcon">✨</div>
+            <div class="modal-title" id="modalTitle">结果</div>
+            <div class="modal-message" id="modalMessage"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="modalBtn" onclick="closeModal()">继续</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification" style="display: none;"></div>
+
+    <script>
+        const gameState = {
+            happiness: 100,
+            maxHappiness: 200,
+            attendance: 0,
+            totalClasses: 16,
+            currentClass: 1,
+            midtermsTaken: false,
+            finalsTaken: false,
+            hasQuizThisClass: false,
+            gameMode: null,
+            leaveRequests: 3
+        };
+
+        let highScore = parseInt(localStorage.getItem('classSimulatorHighScore2')) || 0;
+        document.getElementById('highScore').textContent = highScore;
+
+        const teachers = [
+            { name: '王签到', type: '签到狂魔', risk: 'high', desc: '今天看起来心情不好，签到概率极高！', 
+              attendanceChance: 0.7, rollcallChance: 0.4, quizChance: 0.2 },
+            { name: '李摸鱼', type: '佛系老师', risk: 'low', desc: '今天心情不错，估计不会点名~',
+              attendanceChance: 0.1, rollcallChance: 0.1, quizChance: 0.05 },
+            { name: '张测验', type: '突击测验王', risk: 'medium', desc: '最近随堂检测概率很高...',
+              attendanceChance: 0.25, rollcallChance: 0.2, quizChance: 0.4 },
+            { name: '赵无常', type: '阴晴不定', risk: 'medium', desc: '今天的赵老师...看心情吧',
+              attendanceChance: 0.35, rollcallChance: 0.3, quizChance: 0.2 },
+            { name: '陈好人', type: '老好人', risk: 'low', desc: '上课消耗很低，但别太过分~',
+              attendanceChance: 0.15, rollcallChance: 0.1, quizChance: 0.1 },
+            { name: '孙魔鬼', type: '魔鬼教授', risk: 'high', desc: '这节课去了也累，不去更危险...',
+              attendanceChance: 0.5, rollcallChance: 0.35, quizChance: 0.25 }
+        ];
+
+        const funnyTexts = {
+            peace: [
+                '你翘课翘得很开心，躺在宿舍刷了一整节课视频！',
+                '完美的摸鱼时光！室友还以为你在教室呢~',
+                '你以光速刷完了今天的所有热点！',
+                '这节课的教室空无一人，只有老师在唱独角戏。',
+                '你成功躲过了所有可能的视线，快乐加倍！',
+                '躺在床上刷手机的感觉，比空调房还爽。',
+                '室友在打游戏，你顺便看了三集电视剧。',
+                '你发现了一个超有趣的视频，一口气看完了整节课。'
+            ],
+            attendance_success: [
+                '你以每秒三百字的手速完成了签到！老师没有发现你其实人在宿舍。',
+                '你疯狂敲键盘假装在线，老师挥了挥手就过去了。',
+                '室友帮你发了"到"，配合得天衣无缝！',
+                '你用外挂分身术完成了签到，真假难辨！',
+                '老师看了你一眼，你用真诚的眼神回应，然后...就过了。',
+                '你发了个"1"，老师居然信了。',
+                '你的打字速度堪比黑客，老师完全没有察觉。',
+                '你悄悄打开了教室直播，签完到立刻下线，深藏功与名。'
+            ],
+            attendance_fail: [
+                '你把"到"打成了"道"...老师沉默了三秒。',
+                '验证码超时了！老师已经记住了你不在教室。',
+                '你激动地按错了键，消息发给了隔壁寝室。',
+                '老师点名的时候，你的手机刚好没电了。',
+                '你试图用咳嗽声假装在场，但隔壁没人相信。',
+                '你发了个"D"，老师说这是什么意思。',
+                '网络延迟了，等你发出去时老师已经走了。',
+                '你打了一半的字，结果输入法崩溃了。'
+            ],
+            rollcall: [
+                '老师：张三？空气：……老师：很好，记下了。',
+                '点名册翻到你的名字，全班陷入了尴尬的沉默。',
+                '老师认真地在本子上画了个大大的叉。',
+                '室友想帮你喊到，但你们声音差距太大了...',
+                '你仿佛听见了命运的齿轮开始转动的声音。',
+                '老师念了三遍你的名字，旁边的同学都在憋笑。',
+                '你听见老师说："这位同学...算了。"',
+                '点名册上多了一个醒目的红圈，你的名字被永久记住了。'
+            ],
+            quiz_attend: [
+                '你居然全答对了！今天的运气爆棚！',
+                '题目刚好是你昨晚预习的那道！太神了！',
+                '选择题全靠直觉，居然全对！',
+                '随堂测验？对你来说小菜一碟！',
+                '你偷偷搜了答案，正好赶上老师转身！',
+                '这道题你昨天刚在网上看到过！命运的安排！',
+                '你运用了排除法加直觉加玄学，全对了！',
+                '老师看了你的答案，露出了惊讶的表情。'
+            ],
+            quiz_skip: [
+                '你正在快乐扫雷。同学发来消息：刚刚测验了。你：？',
+                '室友发来实时战报：题目超难！你暗自庆幸没去。',
+                '当你在宿舍庆祝扫雷成功时，教室里刚刚测验结束。',
+                '你完美错过了所有题目，包括送分题。',
+                '同学帮你抄了题目，你想哭但哭不出来。',
+                '你错过了测验，但没错过快乐。',
+                '据说那道送分题，全班只有你不会。',
+                '你：测验了？什么时候的事？'
+            ],
+            class_attend: [
+                '你撑过了这节课，虽然眼皮一直在打架...',
+                '后排的座位真舒服，睡了美美的一觉。',
+                '老师的讲解像催眠曲，你听得很入神（字面意思）。',
+                '认真听完了一整节课，你感觉收获满满（并没有）。',
+                '这节课的内容...以后总会用到的吧...',
+                '你全程盯着黑板，脑子里却在想中午吃什么。',
+                '老师在讲台上滔滔不绝，你在下面神游太虚。',
+                '你发现自己记了三页笔记，但一个字都没看懂。'
+            ],
+            low_happiness: [
+                '你的快乐值已经低于20。现在连下课铃都无法拯救你。',
+                '你的灵魂已经提交了休假申请，只剩躯壳在教室。',
+                '你的表情已经无法管理了...',
+                '这时候来一杯快乐奶茶就好了...可惜没钱了。',
+                '你感觉整个世界都变成了灰色...',
+                '你的快乐像手机电量，低于20%就开始恐慌。',
+                '你已经从"不想上课"进化到了"想退学"。',
+                '如果快乐可以充值，你一定会欠债累累。'
+            ],
+            mine_success: [
+                '你精准地避开了所有地雷，完美通关！',
+                '扫雷大师就是你！每一格都在你的计算之中。',
+                '你用0.01秒的差距完成了最后一击！',
+                '室友看着你的战绩，发出了赞叹的声音。'
+            ],
+            mine_fail: [
+                'boom！你踩中了地雷，人生就是这样起起落落落。',
+                '你以为安全的那一格...呵，天真。',
+                '地雷先生向你打了个招呼：又见面了！',
+                '你的扫雷生涯又多了一次失败经验。'
+            ],
+            slacking_caught: [
+                '老师突然转身！你来不及收起手机，四目相对...',
+                '你的零食袋发出了窸窣声，老师回头了！',
+                '你正沉浸在小说中，突然感觉空气凝固了。',
+                '你和老师对视的那一刻，时间仿佛静止了。'
+            ],
+            slacking_escape: [
+                '好险！老师只是看了看窗外，虚惊一场。',
+                '你以0.1秒的速度切换到学习界面，太极限了！',
+                '老师的目光扫过你，你假装在看课本，成功骗过！',
+                '你低下头的速度堪比闪电，老师没有发现。'
+            ],
+            leave_success: [
+                '你编了个完美的请假理由，老师居然信了！',
+                '一张假条，救你于水火之中。',
+                '你说肚子疼，老师大手一挥：去吧。',
+                '你使出了杀手锏——家里有事，老师放行了。'
+            ]
+        };
+
+        const textTemplates = {
+            class_event: [
+                '{teacher}正在讲{subject}，突然说："这道题很重要！"{reaction}',
+                '上{subject}的时候，{teacher}在黑板上写了一道{sentence}。{reaction}',
+                '{teacher}点了点你的方向："{student}，你来回答这个问题。"',
+                '{subject}课上，{teacher}宣布要进行{note}。全班一片哀嚎。',
+                '正在上{subject}的时候，{teacher}突然{action}。{reaction}'
+            ],
+            reactions: [
+                '你的笔尖在草稿纸上画了个圈。',
+                '同桌悄悄递过来一张纸条。',
+                '你假装在认真做笔记。',
+                '后排传来窸窸窣窣的声音。',
+                '窗外的树叶被风吹得沙沙响。',
+                '你感觉时间突然变得很慢。',
+                '黑板上的粉笔灰在阳光下飞舞。',
+                '教室里安静得能听见心跳声。'
+            ]
+        };
+
+        const templateWords = {
+            teacher: ['王老师', '李老师', '张老师', '班主任', '数学老师', '英语老师', '物理老师'],
+            subject: ['数学课', '语文课', '英语课', '物理课', '化学课', '自习课', '早读'],
+            sentence: ['难题', '必考题', '送命题', '超纲题', '原题', '变态题', '玄学题'],
+            note: ['小测验', '随堂考', '作业展示', '小组讨论', '演讲环节'],
+            action: ['咳嗽了一声', '敲了敲讲台', '扫视了全班', '看了一眼窗外', '皱起了眉头'],
+            student: ['小明', '小红', '学霸君', '你'],
+            reaction: [
+                '空气突然变得很安静。',
+                '你感觉后背有点凉。',
+                '同桌露出了微妙的表情。',
+                '你的心跳漏了一拍。',
+                '你的直觉告诉你：大事不妙。',
+                '旁边的同学都在偷偷观察你。',
+                '你开始认真思考人生。',
+                '你的手心开始出汗。'
+            ]
+        };
+
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function fillTemplate(template) {
+            return template.replace(/\{(\w+)\}/g, (_, key) => pick(templateWords[key] || [key]));
+        }
+
+        function getRandomText(category) {
+            const texts = funnyTexts[category];
+            return texts[Math.floor(Math.random() * texts.length)];
+        }
+
+        function generateClassEventText() {
+            const template = pick(textTemplates.class_event);
+            return fillTemplate(template);
+        }
+
+        function getPhase() {
+            if (gameState.currentClass <= 4) return { name: '🌱 前期试探', riskMod: 0.8 };
+            if (gameState.currentClass <= 8) return { name: '⚡ 中期博弈', riskMod: 1.0 };
+            if (gameState.currentClass <= 12) return { name: '🔥 高压冲刺', riskMod: 1.2 };
+            return { name: '💀 最终决战', riskMod: 1.5 };
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification ' + type;
+            notification.style.display = 'block';
+            setTimeout(() => notification.style.display = 'none', 2500);
+        }
+
+        function updateStats() {
+            const happinessEl = document.getElementById('happiness');
+            happinessEl.textContent = gameState.happiness;
+            happinessEl.classList.toggle('danger', gameState.happiness <= 30);
+            
+            document.getElementById('attendance').textContent = `${gameState.attendance}/${gameState.totalClasses}`;
+            document.getElementById('currentClass').textContent = `${gameState.currentClass}/${gameState.totalClasses}`;
+            document.getElementById('classProgress').style.width = `${(gameState.currentClass / gameState.totalClasses) * 100}%`;
+            
+            const classNames = ['高数课', '英语课', '物理课', '线代课', '概率论', '计算机', '体育课', '选修课',
+                               '专业课', '实验课', '思政课', '心理课', '语文课', '音乐课', '美术课', '就业课'];
+            document.getElementById('classTitle').textContent = `第 ${gameState.currentClass} 节 · ${classNames[gameState.currentClass - 1]}`;
+            
+            document.getElementById('lowHappinessWarning').style.display = gameState.happiness <= 30 ? 'block' : 'none';
+
+            const phase = getPhase();
+            document.getElementById('phaseIndicator').textContent = phase.name;
+        }
+
+        function setupTeacherInfo() {
+            const teacher = teachers[Math.floor(Math.random() * teachers.length)];
+            const phase = getPhase();
+            const actualRisk = teacher.risk === 'high' ? 'high' : 
+                              (teacher.risk === 'low' ? 'low' : 
+                              (Math.random() < 0.5 ? 'high' : 'medium'));
+            
+            document.getElementById('teacherName').textContent = `👨‍🏫 ${teacher.name}`;
+            
+            const tagsHtml = `<span class="teacher-type ${actualRisk}">${teacher.type}</span>`;
+            document.getElementById('teacherTags').innerHTML = tagsHtml;
+            
+            const riskHint = document.getElementById('riskHint');
+            let riskText = teacher.desc;
+            if (gameState.happiness <= 30) {
+                riskText = '⚠️ ' + riskText + '（但你现在不翘不行了...）';
+            }
+            riskHint.className = `risk-hint ${actualRisk === 'high' ? 'high' : (actualRisk === 'low' ? 'low' : 'medium')}`;
+            riskHint.innerHTML = riskText;
+
+            const attendanceCost = teacher.type === '老好人' ? 3 : 
+                                   (teacher.type === '魔鬼教授' ? 8 : 5);
+            document.getElementById('attendEffect').textContent = `快乐值 -${attendanceCost}`;
+
+            gameState.currentTeacher = teacher;
+            gameState.currentRisk = actualRisk;
+            gameState.attendanceCost = attendanceCost;
+            decideQuiz();
+        }
+
+        function changeHappiness(amount) {
+            const oldHappiness = gameState.happiness;
+            gameState.happiness = Math.max(0, Math.min(gameState.maxHappiness, gameState.happiness + amount));
+            
+            if (amount !== 0) {
+                const symbol = amount > 0 ? `+${amount}` : amount;
+                showNotification(`${symbol} 快乐值`, amount > 0 ? 'success' : 'error');
+            }
+
+            if (gameState.happiness <= 0 && oldHappiness > 0) {
+                setTimeout(() => showEnding('fail'), 600);
+            }
+        }
+
+        function startGame() {
+            gameState.happiness = 100;
+            gameState.attendance = 0;
+            gameState.currentClass = 1;
+            gameState.midtermsTaken = false;
+            gameState.finalsTaken = false;
+            gameState.leaveRequests = 3;
+            showScreen('classScreen');
+            updateStats();
+            updateLeaveDisplay();
+            setupTeacherInfo();
+        }
+
+        function updateLeaveDisplay() {
+            document.getElementById('leaveRequests').textContent = gameState.leaveRequests + '次';
+            document.getElementById('leaveBtnCount').textContent = gameState.leaveRequests;
+            const leaveBtn = document.getElementById('leaveBtn');
+            if (gameState.leaveRequests <= 0) {
+                leaveBtn.disabled = true;
+                leaveBtn.style.opacity = '0.5';
+                leaveBtn.textContent = '📝 请假（已用完）';
+            }
+        }
+
+        function requestLeave() {
+            if (gameState.leaveRequests <= 0) {
+                showModal('😔', '请假失败', '<div class="event-box danger">你已经用完了所有请假机会！</div>', 'error');
+                return;
+            }
+
+            const teacher = gameState.currentTeacher;
+            const leaveCost = Math.max(3, Math.floor(teacher.attendanceChance * 15));
+            
+            gameState.leaveRequests--;
+            changeHappiness(-leaveCost);
+            gameState.attendance++;
+            updateLeaveDisplay();
+            
+            showModal('📋', '请假成功', 
+                `<div class="event-box info">你使用了请假条，这节课安全度过~</div>` +
+                `<strong>快乐值 -${leaveCost}（请假费用）</strong>`, 'info', () => {
+                    nextStep();
+                });
+        }
+
+        function decideQuiz() {
+            const teacher = gameState.currentTeacher;
+            const phase = getPhase();
+            gameState.hasQuizThisClass = Math.random() < (teacher.quizChance * phase.riskMod);
+        }
+
+        function attendClass() {
+            decideQuiz();
+            const cost = gameState.attendanceCost;
+
+            if (gameState.hasQuizThisClass) {
+                changeHappiness(15);
+                showModal('📝', '随堂检测！',
+                    `<div class="event-box success">${getRandomText('quiz_attend')}</div>` +
+                    `<strong>随堂测验全对！快乐值 +15</strong>`, 'success', () => {
+                        gameState.attendance++;
+                        nextStep();
+                    });
+            } else {
+                if (Math.random() < 0.4) {
+                    showScreen('miniGameScreen');
+                    document.getElementById('mgHappiness').textContent = gameState.happiness;
+                    document.getElementById('mgTarget').textContent = '😏 课堂摸鱼';
+                    document.getElementById('miniGameTitle').textContent = '🎮 上课摸鱼小游戏';
+                    document.getElementById('minesweeperContainer').style.display = 'none';
+                    document.getElementById('shooterGame').style.display = 'none';
+                    document.getElementById('slackingGame').style.display = 'block';
+                    initSlackingGame();
+                } else {
+                    changeHappiness(-cost);
+                    gameState.attendance++;
+                    showModal('📖', '上课中...',
+                        `<div class="event-box info">${getRandomText('class_attend')}</div>` +
+                        `<strong>听完了这节课。快乐值 -${cost}</strong>`, 'info', () => {
+                            nextStep();
+                        });
+                }
+            }
+        }
+
+        function skipClass() {
+            if (gameState.hasQuizThisClass) {
+                changeHappiness(-15);
+                showModal('😱', '错过了随堂检测！',
+                    `<div class="event-box danger">${getRandomText('quiz_skip')}</div>` +
+                    `<strong>错过了测验...快乐值 -15</strong>`, 'error', () => {
+                        nextStep();
+                    });
+                return;
+            }
+
+            showScreen('miniGameScreen');
+            document.getElementById('mgHappiness').textContent = gameState.happiness;
+
+            const gameType = Math.random();
+            if (gameType < 0.5) {
+                document.getElementById('mgTarget').textContent = '🎯 清空格子';
+                document.getElementById('miniGameTitle').textContent = '🎮 翘课小游戏 - 迷你扫雷';
+                document.getElementById('minesweeperContainer').style.display = 'block';
+                document.getElementById('shooterGame').style.display = 'none';
+                document.getElementById('slackingGame').style.display = 'none';
+                initMiniGame();
+            } else {
+                document.getElementById('mgTarget').textContent = '✈️ 击落敌机';
+                document.getElementById('miniGameTitle').textContent = '🎮 翘课小游戏 - 战机突击';
+                document.getElementById('minesweeperContainer').style.display = 'none';
+                document.getElementById('shooterGame').style.display = 'block';
+                document.getElementById('slackingGame').style.display = 'none';
+                initShooterGame();
+            }
+        }
+
+        function showModal(icon, title, message, type, callback) {
+            document.getElementById('modalIcon').textContent = icon;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').innerHTML = message;
+            
+            const modal = document.getElementById('resultModal');
+            modal.classList.add('active');
+            
+            const btn = document.getElementById('modalBtn');
+            btn.className = `btn ${type === 'success' ? 'btn-secondary' : (type === 'error' ? 'btn-danger' : 'btn-primary')}`;
+            btn.onclick = () => {
+                closeModal();
+                if (callback) callback();
+            };
+        }
+
+        function closeModal() {
+            document.getElementById('resultModal').classList.remove('active');
+        }
+
+        function nextStep() {
+            if (gameState.happiness <= 0) {
+                showEnding('fail');
+                return;
+            }
+
+            gameState.currentClass++;
+
+            if (gameState.currentClass === 9 && !gameState.midtermsTaken) {
+                startExam('midterm');
+            } else if (gameState.currentClass > gameState.totalClasses && !gameState.finalsTaken) {
+                startExam('final');
+            } else if (gameState.currentClass > gameState.totalClasses) {
+                showEnding('success');
+            } else {
+                showScreen('classScreen');
+                updateStats();
+                setupTeacherInfo();
+            }
+        }
+
+        // ==================== 战机突击游戏 ====================
+        let shooter = {
+            x: 200, y: 350, width: 40, height: 40,
+            lives: 3, score: 0, exp: 0,
+            bulletDamage: 1, bulletCount: 1, shootCooldown: 0, invincible: 0,
+            bullets: [], enemies: [], items: [], particles: [],
+            running: false, timeLeft: 30, timerInterval: null, gameLoop: null,
+            touchMoving: false, touchOffsetX: 0
+        };
+        let keys = {}, canvas, ctx;
+
+        function initShooterGame() {
+            canvas = document.getElementById('shooterCanvas');
+            ctx = canvas.getContext('2d');
+
+            shooter = { x: 180, y: 290, width: 40, height: 40, lives: 3, score: 0, exp: 0, bulletDamage: 1, bulletCount: 1, shootCooldown: 0, invincible: 0, bullets: [], enemies: [], items: [], particles: [], running: true, timeLeft: 30, timerInterval: null, gameLoop: null, touchMoving: false, touchOffsetX: 0, touchOffsetY: 0 };
+
+            document.onkeydown = (e) => { keys[e.key] = true; if(e.key===' '){e.preventDefault();shooterShoot();} };
+            document.onkeyup = (e) => { keys[e.key] = false; };
+
+            canvas.ontouchstart = (e) => {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                const touchX = touch.clientX - rect.left;
+                const touchY = touch.clientY - rect.top;
+                shooter.touchOffsetX = touchX - shooter.x;
+                shooter.touchOffsetY = touchY - shooter.y;
+                shooter.touchMoving = true;
+            };
+
+            canvas.ontouchmove = (e) => {
+                e.preventDefault();
+                if (shooter.touchMoving) {
+                    const rect = canvas.getBoundingClientRect();
+                    const touch = e.touches[0];
+                    const touchX = touch.clientX - rect.left;
+                    const touchY = touch.clientY - rect.top;
+                    shooter.x = touchX - shooter.touchOffsetX;
+                    shooter.y = touchY - shooter.touchOffsetY;
+                    shooter.x = Math.max(0, Math.min(canvas.width - shooter.width, shooter.x));
+                    shooter.y = Math.max(50, Math.min(canvas.height - shooter.height, shooter.y));
+                }
+            };
+
+            canvas.ontouchend = (e) => {
+                e.preventDefault();
+                shooter.touchMoving = false;
+                shooterShoot();
+            };
+
+            document.getElementById('shooterScore').textContent = '0';
+            document.getElementById('shooterLives').textContent = '3';
+            document.getElementById('shooterTimer').textContent = '30';
+
+            shooter.timerInterval = setInterval(() => {
+                if (shooter.running) {
+                    shooter.timeLeft--;
+                    document.getElementById('shooterTimer').textContent = shooter.timeLeft;
+                    if (shooter.timeLeft <= 0) endShooterGame();
+                }
+            }, 1000);
+
+            shooterGameLoop();
+        }
+
+        function shooterGameLoop() {
+            if (!shooter.running) return;
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawStars();
+            updateShooter();
+            updateBullets();
+            updateEnemies();
+            updateItems();
+            updateParticles();
+            spawnEnemy();
+            checkCollisions();
+            drawUI();
+            shooter.gameLoop = requestAnimationFrame(shooterGameLoop);
+        }
+
+        function drawStars() {
+            ctx.fillStyle = '#FFF';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 37 + Date.now() * 0.02) % canvas.width;
+                const y = (i * 53 + Date.now() * 0.05) % canvas.height;
+                ctx.beginPath();
+                ctx.arc(x, y, 1, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function updateShooter() {
+            const speed = 3;
+            if (keys['ArrowLeft'] || keys['a']) shooter.x -= speed;
+            if (keys['ArrowRight'] || keys['d']) shooter.x += speed;
+            if (keys['ArrowUp'] || keys['w']) shooter.y -= speed;
+            if (keys['ArrowDown'] || keys['s']) shooter.y += speed;
+            shooter.x = Math.max(0, Math.min(canvas.width - shooter.width, shooter.x));
+            shooter.y = Math.max(0, Math.min(canvas.height - shooter.height, shooter.y));
+            if (shooter.shootCooldown > 0) shooter.shootCooldown--;
+            if (shooter.invincible > 0) shooter.invincible--;
+
+            ctx.fillStyle = shooter.invincible > 0 ? (Math.floor(Date.now() / 100) % 2 ? '#FFD700' : '#FF6B35') : '#FF6B35';
+            ctx.beginPath();
+            ctx.moveTo(shooter.x + shooter.width / 2, shooter.y);
+            ctx.lineTo(shooter.x + shooter.width, shooter.y + shooter.height);
+            ctx.lineTo(shooter.x, shooter.y + shooter.height);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#4ECDC4';
+            ctx.fillRect(shooter.x + shooter.width / 2 - 3, shooter.y + shooter.height - 10, 6, 10);
+        }
+
+        function shooterShoot() {
+            if (shooter.shootCooldown > 0) return;
+            shooter.shootCooldown = 18;
+            for (let i = 0; i < shooter.bulletCount; i++) {
+                const offsetX = (i - (shooter.bulletCount - 1) / 2) * 10;
+                shooter.bullets.push({ x: shooter.x + shooter.width / 2 + offsetX - 3, y: shooter.y, vy: -8, width: 6, height: 12, damage: shooter.bulletDamage });
+            }
+        }
+
+        function updateBullets() {
+            shooter.bullets = shooter.bullets.filter(b => {
+                b.y += b.vy;
+                ctx.fillStyle = '#FFD23F';
+                ctx.fillRect(b.x, b.y, b.width, b.height);
+                return b.y > -b.height && b.y < canvas.height;
+            });
+        }
+
+        function spawnEnemy() {
+            if (Math.random() < 0.015) {
+                shooter.enemies.push({ x: Math.random() * (canvas.width - 30), y: -30, width: 30, height: 30, health: 1, maxHealth: 1, speed: 1.2 + Math.random() * 0.5 });
+            }
+        }
+
+        function updateEnemies() {
+            shooter.enemies = shooter.enemies.filter(e => {
+                e.y += e.speed;
+                ctx.fillStyle = e.health < e.maxHealth ? '#E74C3C' : '#C0392B';
+                ctx.beginPath();
+                ctx.moveTo(e.x + e.width / 2, e.y + e.height);
+                ctx.lineTo(e.x + e.width, e.y);
+                ctx.lineTo(e.x, e.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#FFF';
+                ctx.fillRect(e.x + e.width / 2 - 10, e.y + 8, 20, 4);
+                ctx.fillStyle = '#2ECC71';
+                ctx.fillRect(e.x + e.width / 2 - 10, e.y + 8, 20 * (e.health / e.maxHealth), 4);
+                if (Math.random() < 0.003) {
+                    shooter.items.push({ x: e.x + e.width / 2, y: e.y, type: Math.random() < 0.6 ? 'coin' : 'exp', value: Math.random() < 0.5 ? 5 : 3 });
+                }
+                return e.y < canvas.height + 50;
+            });
+        }
+
+        function updateItems() {
+            shooter.items = shooter.items.filter(item => {
+                const dx = (shooter.x + shooter.width / 2) - item.x;
+                const dy = (shooter.y + shooter.height / 2) - item.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 80) { item.x += dx * 0.15; item.y += dy * 0.15; }
+                item.y += 0.5;
+                ctx.fillStyle = item.type === 'coin' ? '#FFD700' : '#4ECDC4';
+                ctx.font = '16px Arial';
+                ctx.fillText(item.type === 'coin' ? '💰' : '✨', item.x - 8, item.y + 6);
+                if (dist < 20) {
+                    shooter.score += item.value;
+                    return false;
+                }
+                return item.y < canvas.height + 20;
+            });
+        }
+
+        function updateParticles() {
+            shooter.particles = shooter.particles.filter(p => {
+                p.x += p.vx; p.y += p.vy; p.life--;
+                ctx.fillStyle = `rgba(${p.color}, ${p.life / 30})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                return p.life > 0;
+            });
+        }
+
+        function createExplosion(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                shooter.particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, size: Math.random() * 4 + 2, life: 30, color: color });
+            }
+        }
+
+        function checkCollisions() {
+            shooter.bullets.forEach((bullet, bi) => {
+                shooter.enemies.forEach((enemy, ei) => {
+                    if (bullet.x < enemy.x + enemy.width && bullet.x + bullet.width > enemy.x && bullet.y < enemy.y + enemy.height && bullet.y + bullet.height > enemy.y) {
+                        enemy.health -= bullet.damage;
+                        shooter.bullets.splice(bi, 1);
+                        if (enemy.health <= 0) {
+                            shooter.score += 10;
+                            createExplosion(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '255, 100, 100');
+                            shooter.enemies.splice(ei, 1);
+                        }
+                    }
+                });
+            });
+            if (shooter.invincible <= 0) {
+                for (let i = shooter.enemies.length - 1; i >= 0; i--) {
+                    const e = shooter.enemies[i];
+                    const sx = shooter.x + shooter.width / 2;
+                    const sy = shooter.y + shooter.height / 2;
+                    const ex = e.x + e.width / 2;
+                    const ey = e.y + e.height / 2;
+                    const dist = Math.sqrt((sx - ex) ** 2 + (sy - ey) ** 2);
+                    if (dist < (shooter.width + e.width) / 2 - 5) {
+                        shooter.lives--;
+                        shooter.invincible = 90;
+                        createExplosion(shooter.x + shooter.width / 2, shooter.y + shooter.height / 2, '255, 200, 0');
+                        shooter.enemies.splice(i, 1);
+                        document.getElementById('shooterLives').textContent = shooter.lives;
+                        if (shooter.lives <= 0) endShooterGame();
+                    }
+                }
+            }
+        }
+
+        function checkLevelUp() {
+            while (shooter.exp >= shooter.expToNext) {
+                shooter.exp -= shooter.expToNext;
+                shooter.level++;
+                shooter.expToNext = 100 * shooter.level;
+                shooter.bulletDamage++;
+                shooter.bulletCount = Math.min(5, shooter.bulletCount + 1);
+                shooter.lives = Math.min(5, shooter.lives + 1);
+                document.getElementById('shooterLives').textContent = shooter.lives;
+                createExplosion(shooter.x + shooter.width / 2, shooter.y, '0, 255, 255');
+            }
+        }
+
+        function healWithExp() {
+            if (shooter.level >= 3 && shooter.exp >= 100 && shooter.lives < 5) {
+                shooter.exp -= 100;
+                shooter.lives++;
+                document.getElementById('shooterLives').textContent = shooter.lives;
+            }
+        }
+
+        function drawUI() {
+            document.getElementById('shooterScore').textContent = shooter.score;
+        }
+
+        function endShooterGame() {
+            shooter.running = false;
+            clearInterval(shooter.timerInterval);
+            cancelAnimationFrame(shooter.gameLoop);
+            const killCount = shooter.score / 10;
+            const finalScore = Math.min(10, Math.floor(killCount / 5));
+            changeHappiness(finalScore);
+            showModal('🎮', '战机突击结束！',
+                `<div class="event-box success">击落敌机 ${killCount} 架<br>获得分数 ${finalScore}</div>` +
+                `<strong>快乐值 +${finalScore}</strong>`, 'success', () => { triggerSkipEvents(); });
+        }
+
+        // ==================== 上课摸鱼游戏 ====================
+        let slacking = { running: false, slackingLevel: 0, teacherSuspicious: false, caughtCount: 0, pretendCount: 4, duration: 15, timerInterval: null, teacherTimer: null, maxLevelCount: 0 };
+
+        function initSlackingGame() {
+            slacking = { running: true, slackingLevel: 0, teacherSuspicious: false, caughtCount: 0, pretendCount: 4, duration: 15, timerInterval: null, teacherTimer: null, maxLevelCount: 0, hasSlacked: false };
+            document.getElementById('slackingFill').style.width = '0%';
+            document.getElementById('pretendCount').textContent = '4';
+            document.getElementById('teacher').className = 'teacher';
+            document.getElementById('teacherStatus').textContent = '正在讲课...';
+            document.getElementById('pretendBtn').disabled = false;
+            document.getElementById('eventLog').innerHTML = '';
+            document.getElementById('slackingTimeLeft').textContent = '15';
+            document.getElementById('slackingTimer').className = 'slacking-timer';
+            addLog('课开始了，快摸鱼吧！');
+            slacking.timerInterval = setInterval(() => {
+                slacking.duration--;
+                const timeLeftEl = document.getElementById('slackingTimeLeft');
+                const timerEl = document.getElementById('slackingTimer');
+                if (timeLeftEl) timeLeftEl.textContent = slacking.duration;
+                if (timerEl && slacking.duration <= 5) {
+                    timerEl.classList.add('warning');
+                }
+                if (slacking.duration <= 0) endSlackingGame();
+            }, 1000);
+            scheduleTeacherCheck();
+        }
+
+        function scheduleTeacherCheck() {
+            if (!slacking.running) return;
+            const delay = Math.random() * 2500 + 1500;
+            slacking.teacherTimer = setTimeout(() => {
+                if (slacking.running) teacherLooksAtYou();
+                scheduleTeacherCheck();
+            }, delay);
+        }
+
+        function teacherLooksAtYou() {
+            if (slacking.teacherSuspicious) return;
+            slacking.teacherSuspicious = true;
+            document.getElementById('teacher').className = 'teacher suspicious';
+            document.getElementById('teacherStatus').textContent = '👀 好像在看这边...';
+            addLog('⚠️ 老师好像在看这边！');
+            setTimeout(() => {
+                if (!slacking.running) return;
+                if (slacking.teacherSuspicious) {
+                    if (slacking.slackingLevel > 35) {
+                        slacking.caughtCount++;
+                        addLog(`😱 你被抓到了！（${slacking.caughtCount}次）`);
+                        document.getElementById('teacher').className = 'teacher angry';
+                        document.getElementById('teacherStatus').textContent = '😠 专心听课！';
+                        slacking.slackingLevel = Math.max(0, slacking.slackingLevel - 20);
+                        document.getElementById('slackingFill').style.width = slacking.slackingLevel + '%';
+                    } else {
+                        addLog('✅ 老师移开了视线');
+                    }
+                    slacking.teacherSuspicious = false;
+                    setTimeout(() => {
+                        if (slacking.running) {
+                            document.getElementById('teacher').className = 'teacher';
+                            document.getElementById('teacherStatus').textContent = '继续讲课...';
+                        }
+                    }, 1000);
+                }
+            }, 1500);
+        }
+
+        function playOnPhone() {
+            if (!slacking.running) return;
+            document.getElementById('phone').classList.add('active');
+            addSlackingLevel(15);
+            addLog('📱 在玩手机...');
+            setTimeout(() => document.getElementById('phone').classList.remove('active'), 300);
+        }
+
+        function eatSnack() {
+            if (!slacking.running) return;
+            document.getElementById('snack').classList.add('active');
+            addSlackingLevel(12);
+            addLog('🍿 偷吃零食...');
+            setTimeout(() => document.getElementById('snack').classList.remove('active'), 300);
+        }
+
+        function pretendRead() {
+            if (!slacking.running) return;
+            document.getElementById('book').classList.add('active');
+            addSlackingLevel(10);
+            addLog('📖 假装在看书...');
+            setTimeout(() => document.getElementById('book').classList.remove('active'), 300);
+        }
+
+        function addSlackingLevel(amount) {
+            slacking.hasSlacked = true;
+            const oldLevel = slacking.slackingLevel;
+            slacking.slackingLevel = Math.min(100, slacking.slackingLevel + amount);
+            document.getElementById('slackingFill').style.width = slacking.slackingLevel + '%';
+            if (oldLevel < 100 && slacking.slackingLevel >= 100) {
+                slacking.maxLevelCount++;
+                addLog(`🎉 摸鱼值达到最大！(${slacking.maxLevelCount}/3)`);
+            }
+        }
+
+        function pretendWorking() {
+            if (!slacking.running || slacking.pretendCount <= 0) return;
+            slacking.pretendCount--;
+            document.getElementById('pretendCount').textContent = slacking.pretendCount;
+            if (slacking.teacherSuspicious) {
+                slacking.teacherSuspicious = false;
+                document.getElementById('teacher').className = 'teacher';
+                document.getElementById('teacherStatus').textContent = '继续讲课...';
+                addLog('🎭 成功掩饰！');
+            }
+            slacking.slackingLevel = Math.max(0, slacking.slackingLevel - 30);
+            document.getElementById('slackingFill').style.width = slacking.slackingLevel + '%';
+            addLog('🎭 假装认真听课...摸鱼值-30');
+            if (slacking.pretendCount <= 0) {
+                document.getElementById('pretendBtn').disabled = true;
+            }
+        }
+
+        function addLog(msg) {
+            const log = document.getElementById('eventLog');
+            const div = document.createElement('div');
+            div.textContent = msg;
+            log.insertBefore(div, log.firstChild);
+            if (log.children.length > 5) log.removeChild(log.lastChild);
+        }
+
+        function endSlackingGame() {
+            slacking.running = false;
+            clearInterval(slacking.timerInterval);
+            clearTimeout(slacking.teacherTimer);
+
+            const cost = gameState.attendanceCost;
+            let finalChange = 0;
+            let message = '';
+
+            if (!slacking.hasSlacked) {
+                finalChange = -cost;
+                message = `认真听课，没有摸鱼<br>快乐值 -${cost}`;
+                addLog('📖 认真上课中...');
+            } else if (slacking.caughtCount === 0) {
+                if (slacking.maxLevelCount >= 3) {
+                    finalChange = -Math.floor(cost * 0.3);
+                    message = `达到最大摸鱼值 ${slacking.maxLevelCount} 次<br>摸鱼成功！减少扣分<br>快乐值 ${finalChange}`;
+                    addLog('😏 摸鱼高手！');
+                } else {
+                    finalChange = -Math.floor(cost * 0.5);
+                    message = `摸鱼成功！<br>减少扣分<br>快乐值 ${finalChange}`;
+                    addLog('🎉 摸鱼成功！');
+                }
+            } else {
+                finalChange = -cost - slacking.caughtCount * 3;
+                message = `被抓 ${slacking.caughtCount} 次！<br>快乐值 ${finalChange}`;
+                addLog('😱 摸鱼失败了...');
+            }
+
+            gameState.attendance++;
+            changeHappiness(finalChange);
+
+            showModal('😏', '摸鱼结束！',
+                `<div class="event-box ${finalChange >= 0 ? 'success' : 'danger'}">${message}</div>` +
+                `<strong>快乐值 ${finalChange >= 0 ? '+' : ''}${finalChange}</strong>`, 'success', () => { nextStep(); });
+        }
+
+        let miniGame = {
+            board: [],
+            revealed: [],
+            mines: 5,
+            rows: 5,
+            cols: 5,
+            gameOver: false,
+            won: false,
+            startTime: null,
+            timerInterval: null
+        };
+
+        function initMiniGame() {
+            miniGame = {
+                board: [],
+                revealed: Array(5).fill(null).map(() => Array(5).fill(false)),
+                mines: 5,
+                rows: 5,
+                cols: 5,
+                gameOver: false,
+                won: false,
+                startTime: Date.now(),
+                timerInterval: null
+            };
+
+            for (let i = 0; i < 5; i++) {
+                miniGame.board[i] = [];
+                for (let j = 0; j < 5; j++) {
+                    miniGame.board[i][j] = 0;
+                }
+            }
+
+            let placedMines = 0;
+            while (placedMines < 5) {
+                const r = Math.floor(Math.random() * 5);
+                const c = Math.floor(Math.random() * 5);
+                if (miniGame.board[r][c] !== -1) {
+                    miniGame.board[r][c] = -1;
+                    placedMines++;
+                }
+            }
+
+            for (let i = 0; i < 5; i++) {
+                for (let j = 0; j < 5; j++) {
+                    if (miniGame.board[i][j] === -1) continue;
+                    let count = 0;
+                    for (let di = -1; di <= 1; di++) {
+                        for (let dj = -1; dj <= 1; dj++) {
+                            const ni = i + di, nj = j + dj;
+                            if (ni >= 0 && ni < 5 && nj >= 0 && nj < 5 && miniGame.board[ni][nj] === -1) {
+                                count++;
+                            }
+                        }
+                    }
+                    miniGame.board[i][j] = count;
+                }
+            }
+
+            renderMiniGame();
+            startMiniGameTimer();
+        }
+
+        function renderMiniGame() {
+            const board = document.getElementById('miniGameBoard');
+            board.innerHTML = '';
+            board.style.gridTemplateColumns = `repeat(5, 50px)`;
+
+            let unrevealedSafe = 0;
+            for (let i = 0; i < 5; i++) {
+                for (let j = 0; j < 5; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+
+                    if (miniGame.revealed[i][j]) {
+                        cell.classList.add('revealed');
+                        if (miniGame.board[i][j] === -1) {
+                            cell.classList.add('mine');
+                            cell.textContent = '💣';
+                        } else if (miniGame.board[i][j] > 0) {
+                            cell.textContent = miniGame.board[i][j];
+                            cell.dataset.num = miniGame.board[i][j];
+                        } else {
+                            unrevealedSafe++;
+                        }
+                    }
+
+                    cell.addEventListener('click', () => handleCellClick(i, j));
+                    board.appendChild(cell);
+                }
+            }
+
+            document.getElementById('minesLeft').textContent = 5;
+            document.getElementById('cellsLeft').textContent = unrevealedSafe;
+        }
+
+        function handleCellClick(row, col) {
+            if (miniGame.gameOver || miniGame.revealed[row][col]) return;
+
+            if (miniGame.board[row][col] === -1) {
+                miniGame.revealed[row][col] = true;
+                miniGame.gameOver = true;
+                clearInterval(miniGame.timerInterval);
+                revealAllMines();
+
+                const penalty = Math.floor(Math.random() * 5) + 3;
+                changeHappiness(-penalty);
+                showModal('💥', '踩到地雷！',
+                    `<div class="event-box danger">你按错了位置，boom！</div>` +
+                    `<strong>被抓的风险增加了...快乐值 -${penalty}</strong>`, 'error', () => {
+                        triggerSkipEvents();
+                    });
+                return;
+            }
+
+            revealCell(row, col);
+            renderMiniGame();
+            checkMiniGameWin();
+        }
+
+        function revealCell(row, col) {
+            if (row < 0 || row >= 5 || col < 0 || col >= 5) return;
+            if (miniGame.revealed[row][col] || miniGame.board[row][col] === -1) return;
+
+            miniGame.revealed[row][col] = true;
+
+            if (miniGame.board[row][col] === 0) {
+                for (let di = -1; di <= 1; di++) {
+                    for (let dj = -1; dj <= 1; dj++) {
+                        revealCell(row + di, col + dj);
+                    }
+                }
+            }
+        }
+
+        function revealAllMines() {
+            for (let i = 0; i < 5; i++) {
+                for (let j = 0; j < 5; j++) {
+                    if (miniGame.board[i][j] === -1) {
+                        miniGame.revealed[i][j] = true;
+                    }
+                }
+            }
+            renderMiniGame();
+        }
+
+        function checkMiniGameWin() {
+            let unrevealedSafe = 0;
+            for (let i = 0; i < 5; i++) {
+                for (let j = 0; j < 5; j++) {
+                    if (!miniGame.revealed[i][j] && miniGame.board[i][j] !== -1) {
+                        unrevealedSafe++;
+                    }
+                }
+            }
+
+            if (unrevealedSafe === 0) {
+                miniGame.gameOver = true;
+                miniGame.won = true;
+                clearInterval(miniGame.timerInterval);
+                const timeElapsed = Math.floor((Date.now() - miniGame.startTime) / 1000);
+                const bonus = Math.max(2, 10 - Math.floor(timeElapsed / 3));
+                changeHappiness(bonus);
+                showModal('🎉', '扫雷成功！', 
+                    `<div class="event-box success">完美通关！用时${timeElapsed}秒！</div>` +
+                    `<strong>快乐值 +${bonus}（摸鱼奖励）</strong>`, 'success', () => {
+                        triggerSkipEvents();
+                    });
+            }
+        }
+
+        function startMiniGameTimer() {
+            const timerEl = document.getElementById('mgTimer');
+            timerEl.textContent = '0';
+            
+            if (miniGame.timerInterval) clearInterval(miniGame.timerInterval);
+
+            miniGame.timerInterval = setInterval(() => {
+                if (!miniGame.gameOver) {
+                    const elapsed = Math.floor((Date.now() - miniGame.startTime) / 1000);
+                    timerEl.textContent = elapsed;
+                }
+            }, 1000);
+        }
+
+        function triggerSkipEvents() {
+            const teacher = gameState.currentTeacher;
+            const phase = getPhase();
+            const rand = Math.random();
+
+            let rollcallChance = teacher.rollcallChance * phase.riskMod;
+            let attendanceChance = teacher.attendanceChance * phase.riskMod;
+
+            if (teacher.type === '阴晴不定') {
+                rollcallChance *= (0.5 + Math.random());
+                attendanceChance *= (0.5 + Math.random());
+            }
+
+            if (rand < rollcallChance * 0.4) {
+                changeHappiness(-18);
+                showModal('😱', '老师点名！',
+                    `<div class="event-box danger">${getRandomText('rollcall')}</div>` +
+                    `<strong>你不在教室，被发现了！快乐值 -18</strong>`, 'error', () => {
+                        nextStep();
+                    });
+            } else if (rand < rollcallChance * 0.4 + attendanceChance * 0.4) {
+                startPuzzle();
+            } else {
+                changeHappiness(8);
+                showModal('😎', '平安无事！',
+                    `<div class="event-box success">${getRandomText('peace')}</div>` +
+                    `<strong>没人发现你不在教室！快乐值 +8</strong>`, 'success', () => {
+                        nextStep();
+                    });
+            }
+        }
+
+        let currentPuzzle = null;
+        let puzzleTimerInterval = null;
+
+        function startPuzzle() {
+            showScreen('puzzleScreen');
+            const puzzleTypes = ['arithmetic', 'choice', 'sequence', 'pinyin'];
+            const type = puzzleTypes[Math.floor(Math.random() * puzzleTypes.length)];
+            
+            let question = '';
+            let content = '';
+
+            switch (type) {
+                case 'arithmetic':
+                    const a = Math.floor(Math.random() * 15) + 5;
+                    const b = Math.floor(Math.random() * 15) + 5;
+                    const ops = Math.floor(Math.random() * 8) + 2;
+                    currentPuzzle = {
+                        answer: a + b + ops,
+                        type: 'input'
+                    };
+                    question = `${a} + ${b} + ${ops} = ?`;
+                    content = `<input type="number" class="puzzle-input" id="puzzleAnswer" placeholder="输入答案...">`;
+                    break;
+
+                case 'sequence':
+                    const nums = [];
+                    for (let i = 0; i < 4; i++) {
+                        nums.push(Math.floor(Math.random() * 9) + 1);
+                    }
+                    currentPuzzle = { answer: nums.join(''), type: 'sequence', revealed: false };
+                    question = '记住这个序列（1.5秒后隐藏）：';
+                    let inputs = '';
+                    for (let i = 0; i < 4; i++) {
+                        inputs += `<input type="number" class="seq-input" data-index="${i}" min="0" max="9" disabled>`;
+                    }
+                    content = `<div class="sequence-display" id="seqDisplay">
+                        <div class="seq-num">${nums[0]}</div>
+                        <div class="seq-num">${nums[1]}</div>
+                        <div class="seq-num">${nums[2]}</div>
+                        <div class="seq-num">${nums[3]}</div>
+                    </div>
+                    <p style="color: #888; font-size: 14px;">输入顺序</p>
+                    <div class="seq-inputs">${inputs}</div>`;
+
+                    setTimeout(() => {
+                        const display = document.getElementById('seqDisplay');
+                        if (display) {
+                            display.innerHTML = '<div class="seq-num">?</div><div class="seq-num">?</div><div class="seq-num">?</div><div class="seq-num">?</div>';
+                        }
+                        document.querySelectorAll('.seq-input').forEach(input => {
+                            input.disabled = false;
+                        });
+                        document.querySelector('.seq-input').focus();
+                        currentPuzzle.revealed = true;
+                    }, 1500);
+                    break;
+
+                case 'pinyin':
+                    const pinyinOptions = [
+                        { q: '"老师"的拼音', correct: 'A', options: ['A. laoshi', 'B. laosi', 'C. laosih', 'D. loshi'] },
+                        { q: '"学校"的拼音', correct: 'A', options: ['A. xuexiao', 'B. xuexio', 'C. xuexiu', 'D. xuexau'] },
+                        { q: '"中国"的拼音', correct: 'A', options: ['A. zhongguo', 'B. zongguo', 'C. zhongguu', 'D. zhungguo'] }
+                    ];
+                    const pq = pinyinOptions[Math.floor(Math.random() * pinyinOptions.length)];
+                    currentPuzzle = { answer: pq.correct, type: 'choice' };
+                    question = pq.q;
+                    content = `<div class="puzzle-options">
+                        ${pq.options.map(opt => `<button class="puzzle-option" data-value="${opt[0]}">${opt}</button>`).join('')}
+                    </div>`;
+                    break;
+
+                case 'choice':
+                    const choiceQuestions = [
+                        { q: '1 > 2 吗？', correct: 'B', options: ['A. 对', 'B. 错'] },
+                        { q: '5 × 6 = ?', correct: 'C', options: ['A. 28', 'B. 32', 'C. 30', 'D. 36'] },
+                        { q: '"你好"的反义词是？', correct: 'B', options: ['A. 早上好', 'B. 再见', 'C. 晚安', 'D. 谢谢'] }
+                    ];
+                    const cq = choiceQuestions[Math.floor(Math.random() * choiceQuestions.length)];
+                    currentPuzzle = { answer: cq.correct, type: 'choice' };
+                    question = cq.q;
+                    content = `<div class="puzzle-options">
+                        ${cq.options.map(opt => `<button class="puzzle-option" data-value="${opt[0]}">${opt}</button>`).join('')}
+                    </div>`;
+                    break;
+            }
+
+            document.getElementById('puzzleQuestion').textContent = question;
+            document.getElementById('puzzleContent').innerHTML = content;
+
+            let timeLeft = 10;
+            const timerEl = document.getElementById('puzzleTimer');
+            const progressEl = document.getElementById('puzzleProgress');
+            timerEl.style.color = 'var(--danger)';
+
+            if (puzzleTimerInterval) clearInterval(puzzleTimerInterval);
+
+            puzzleTimerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                timerEl.textContent = Math.ceil(timeLeft);
+                progressEl.style.width = (timeLeft / 10 * 100) + '%';
+                if (timeLeft <= 3) timerEl.style.color = 'var(--danger)';
+                if (timeLeft <= 0) {
+                    clearInterval(puzzleTimerInterval);
+                    puzzleFailed();
+                }
+            }, 100);
+
+            if (currentPuzzle.type === 'choice') {
+                setTimeout(bindPuzzleEvents, 100);
+            } else if (currentPuzzle.type === 'sequence') {
+                setTimeout(bindSequenceEvents, 3600);
+            } else {
+                setTimeout(bindInputEvents, 100);
+            }
+        }
+
+        function bindPuzzleEvents() {
+            document.querySelectorAll('.puzzle-option').forEach(btn => {
+                btn.onclick = () => {
+                    if (btn.dataset.value === currentPuzzle.answer) {
+                        puzzleSuccess();
+                    } else {
+                        btn.classList.add('wrong');
+                        puzzleFailed();
+                    }
+                };
+            });
+        }
+
+        function bindInputEvents() {
+            const input = document.getElementById('puzzleAnswer');
+            if (input) {
+                input.focus();
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') checkPuzzleAnswer();
+                });
+            }
+
+            const submitBtn = document.createElement('button');
+            submitBtn.className = 'btn btn-primary';
+            submitBtn.textContent = '提交答案';
+            submitBtn.onclick = checkPuzzleAnswer;
+            document.getElementById('puzzleContent').appendChild(submitBtn);
+        }
+
+        function bindSequenceEvents() {
+            setTimeout(() => {
+                const inputs = document.querySelectorAll('.seq-input');
+                inputs.forEach((input, idx) => {
+                    input.addEventListener('input', () => {
+                        if (input.value.length === 1 && inputs[idx + 1]) {
+                            inputs[idx + 1].focus();
+                        }
+                    });
+                });
+
+                const submitBtn = document.createElement('button');
+                submitBtn.className = 'btn btn-primary';
+                submitBtn.textContent = '提交答案';
+                submitBtn.onclick = () => {
+                    let answer = '';
+                    inputs.forEach(input => answer += input.value);
+                    if (answer === currentPuzzle.answer) {
+                        puzzleSuccess();
+                    } else {
+                        puzzleFailed();
+                    }
+                };
+                document.getElementById('puzzleContent').appendChild(submitBtn);
+            }, 1600);
+        }
+
+        function checkPuzzleAnswer() {
+            const input = document.getElementById('puzzleAnswer');
+            if (input && parseInt(input.value) === currentPuzzle.answer) {
+                puzzleSuccess();
+            } else {
+                puzzleFailed();
+            }
+        }
+
+        function puzzleSuccess() {
+            clearInterval(puzzleTimerInterval);
+            changeHappiness(4);
+            showModal('✅', '签到成功！',
+                `<div class="event-box success">${getRandomText('attendance_success')}</div>` +
+                `<strong>你惊险完成了谜题！快乐值 +4</strong>`, 'success', () => {
+                    nextStep();
+                });
+        }
+
+        function puzzleFailed() {
+            clearInterval(puzzleTimerInterval);
+            changeHappiness(-12);
+            showModal('❌', '签到失败！',
+                `<div class="event-box danger">${getRandomText('attendance_fail')}</div>` +
+                `<strong>没能完成谜题...快乐值 -12</strong>`, 'error', () => {
+                    nextStep();
+                });
+        }
+
+        function startExam(type) {
+            gameState.gameMode = type;
+            showScreen('examScreen');
+            document.getElementById('examPhase').textContent = type === 'midterm' ? '期中' : '期末';
+            document.getElementById('examTimerContainer').style.display = 'none';
+
+            if (type === 'midterm') {
+                document.getElementById('examContainer').innerHTML = `
+                    <div class="exam-title">🎯 期中考试 - 数独挑战</div>
+                    <div class="sudoku-game" id="sudokuGame">
+                        <div class="sudoku-info">在60秒内完成数独！剩余时间: <span id="sudokuTimer">60</span>秒<br>
+                        <span style="font-size: 12px; color: #888;">判定标准：每行、每列、每九宫格内数字1-9不能重复</span></div>
+                        <div id="sudokuBoard" class="sudoku-board"></div>
+                        <div class="sudoku-numpad" id="sudokuNumpad"></div>
+                        <div style="text-align: center; margin-top: 15px;">
+                            <button class="btn btn-secondary" onclick="endSudoku()" style="font-size: 14px; padding: 8px 20px;">跳过（结束考试）</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('examHappiness').textContent = gameState.happiness;
+                initSudoku();
+            } else {
+                document.getElementById('examTimerContainer').style.display = 'block';
+                document.getElementById('examTimer').textContent = '30';
+                document.getElementById('examContainer').innerHTML = `
+                    <div class="exam-title">🎮 期末考试 - 反应力测试</div>
+                    <p style="text-align: center; color: #666; margin-bottom: 15px;">点击出现的红色目标，30秒内看你能点多少个！</p>
+                    <div class="reaction-game">
+                        <div class="reaction-score">得分: <span id="reactionScore">0</span></div>
+                        <div class="reaction-area" id="reactionArea">
+                            <div class="reaction-target" id="reactionTarget"></div>
+                            <div class="reaction-instruction" id="reactionInstruction">准备开始...</div>
+                        </div>
+                        <button class="btn btn-primary" id="startReactionBtn" onclick="startFinalExam()">开始考试</button>
+                    </div>
+                `;
+                document.getElementById('examHappiness').textContent = gameState.happiness;
+            }
+        }
+
+        function startFinalExam() {
+            reactionGame = { score: 0, playing: true, targetTimeout: null, gameTimeout: null, timerInterval: null, timeLeft: 30 };
+            document.getElementById('reactionScore').textContent = '0';
+            document.getElementById('startReactionBtn').style.display = 'none';
+            document.getElementById('reactionInstruction').style.display = 'none';
+            document.getElementById('reactionTarget').style.display = 'block';
+
+            reactionGame.timerInterval = setInterval(() => {
+                reactionGame.timeLeft--;
+                const timerEl = document.getElementById('examTimer');
+                if (timerEl) {
+                    timerEl.textContent = reactionGame.timeLeft;
+                    if (reactionGame.timeLeft <= 10) {
+                        timerEl.style.color = 'var(--danger)';
+                        timerEl.style.fontWeight = 'bold';
+                    }
+                }
+            }, 1000);
+
+            const area = document.getElementById('reactionArea');
+            area.onclick = (e) => {
+                if (!reactionGame.playing) return;
+                const target = document.getElementById('reactionTarget');
+                const rect = target.getBoundingClientRect();
+                const clickX = e.clientX;
+                const clickY = e.clientY;
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const distance = Math.sqrt((clickX - centerX) ** 2 + (clickY - centerY) ** 2);
+
+                if (distance < 70) {
+                    reactionGame.score++;
+                    document.getElementById('reactionScore').textContent = reactionGame.score;
+                    target.style.display = 'none';
+                    clearTimeout(reactionGame.targetTimeout);
+                    scheduleFinalTarget();
+                }
+            };
+
+            scheduleFinalTarget();
+            reactionGame.gameTimeout = setTimeout(() => endFinalExam(), 30000);
+        }
+
+        function scheduleFinalTarget() {
+            if (!reactionGame.playing) return;
+            const area = document.getElementById('reactionArea');
+            const target = document.getElementById('reactionTarget');
+            const maxX = area.offsetWidth - 90;
+            const maxY = area.offsetHeight - 90;
+            target.style.left = Math.random() * maxX + 'px';
+            target.style.top = Math.random() * maxY + 'px';
+            target.style.display = 'block';
+            reactionGame.targetTimeout = setTimeout(() => {
+                if (target.style.display === 'block') {
+                    target.style.display = 'none';
+                    scheduleFinalTarget();
+                }
+            }, 1200);
+        }
+
+        function endFinalExam() {
+            reactionGame.playing = false;
+            clearTimeout(reactionGame.targetTimeout);
+            clearTimeout(reactionGame.gameTimeout);
+            clearInterval(reactionGame.timerInterval);
+
+            const gameScore = Math.min(100, reactionGame.score * 5);
+            const totalClasses = 16;
+            const attendanceRate = gameState.attendance / totalClasses;
+            const examScore = attendanceRate * 100;
+            const combinedScore = gameScore * 0.5 + examScore * 0.5;
+            const threshold = 65;
+            const happinessChange = Math.round(combinedScore - threshold);
+            changeHappiness(happinessChange);
+
+            showModal('📊', '期末考试成绩',
+                `🎮 反应力得分: ${gameScore}<br>` +
+                `📝 出勤率: ${(attendanceRate * 100).toFixed(0)}%<br>` +
+                `📊 综合分: ${combinedScore.toFixed(1)}<br><br>` +
+                `快乐值变化: ${happinessChange >= 0 ? '+' : ''}${happinessChange}`,
+                happinessChange >= 0 ? 'success' : 'warning', () => {
+                    gameState.finalsTaken = true;
+                    showEnding('success');
+                });
+        }
+
+        let sudoku = {
+            board: [],
+            solution: [],
+            fixed: [],
+            selected: null,
+            timer: 60,
+            timerInterval: null,
+            running: false
+        };
+
+        function initSudoku() {
+            sudoku = {
+                board: Array(9).fill(null).map(() => Array(9).fill(0)),
+                solution: Array(9).fill(null).map(() => Array(9).fill(0)),
+                fixed: Array(9).fill(null).map(() => Array(9).fill(false)),
+                selected: null,
+                timer: 60,
+                timerInterval: null,
+                running: true
+            };
+
+            generateSudoku();
+            renderSudokuBoard();
+            renderNumpad();
+
+            document.getElementById('sudokuTimer').textContent = '60';
+
+            if (sudoku.timerInterval) clearInterval(sudoku.timerInterval);
+            sudoku.timerInterval = setInterval(() => {
+                if (sudoku.running) {
+                    sudoku.timer--;
+                    document.getElementById('sudokuTimer').textContent = sudoku.timer;
+                    if (sudoku.timer <= 0) {
+                        endSudoku();
+                    }
+                }
+            }, 1000);
+        }
+
+        function generateSudoku() {
+            const board = Array(9).fill(null).map(() => Array(9).fill(0));
+
+            const isValid = (row, col, num) => {
+                for (let i = 0; i < 9; i++) {
+                    if (board[row][i] === num) return false;
+                }
+
+                for (let i = 0; i < 9; i++) {
+                    if (board[i][col] === num) return false;
+                }
+
+                const blockRow = Math.floor(row / 3) * 3;
+                const blockCol = Math.floor(col / 3) * 3;
+                for (let r = blockRow; r < blockRow + 3; r++) {
+                    for (let c = blockCol; c < blockCol + 3; c++) {
+                        if (board[r][c] === num) return false;
+                    }
+                }
+
+                return true;
+            };
+
+            const shuffle = (arr) => {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            };
+
+            const solve = () => {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (board[row][col] === 0) {
+                            const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                            for (const num of nums) {
+                                if (isValid(row, col, num)) {
+                                    board[row][col] = num;
+                                    if (solve()) {
+                                        return true;
+                                    }
+                                    board[row][col] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            };
+
+            solve();
+
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    sudoku.solution[i][j] = board[i][j];
+                }
+            }
+
+            for (let i = 0; i < 30 + Math.floor(Math.random() * 6); i++) {
+                const r = Math.floor(Math.random() * 9);
+                const c = Math.floor(Math.random() * 9);
+                sudoku.solution[r][c] = 0;
+            }
+
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    sudoku.board[i][j] = sudoku.solution[i][j];
+                    sudoku.fixed[i][j] = sudoku.solution[i][j] !== 0;
+                }
+            }
+        }
+
+        function renderSudokuBoard() {
+            const board = document.getElementById('sudokuBoard');
+            board.innerHTML = '';
+
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'sudoku-cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+
+                    if (sudoku.board[i][j] !== 0) {
+                        cell.textContent = sudoku.board[i][j];
+                    }
+
+                    if (sudoku.fixed[i][j]) {
+                        cell.classList.add('fixed');
+                    }
+
+                    cell.onclick = () => selectCell(i, j);
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function renderNumpad() {
+            const numpad = document.getElementById('sudokuNumpad');
+            numpad.innerHTML = '';
+
+            for (let i = 1; i <= 9; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'sudoku-num-btn';
+                btn.textContent = i;
+                btn.onclick = () => inputNumber(i);
+                numpad.appendChild(btn);
+            }
+
+            const clearBtn = document.createElement('button');
+            clearBtn.className = 'sudoku-num-btn';
+            clearBtn.textContent = '×';
+            clearBtn.style.color = '#cc0000';
+            clearBtn.onclick = () => inputNumber(0);
+            numpad.appendChild(clearBtn);
+        }
+
+        function selectCell(row, col) {
+            if (sudoku.fixed[row][col]) return;
+
+            document.querySelectorAll('.sudoku-cell').forEach(c => c.classList.remove('selected'));
+            const cells = document.querySelectorAll('.sudoku-cell');
+            const idx = row * 9 + col;
+            cells[idx].classList.add('selected');
+            sudoku.selected = [row, col];
+        }
+
+        function inputNumber(num) {
+            if (!sudoku.selected) return;
+            const [r, c] = sudoku.selected;
+
+            if (sudoku.fixed[r][c]) return;
+
+            sudoku.board[r][c] = num;
+            const cells = document.querySelectorAll('.sudoku-cell');
+            const idx = r * 9 + c;
+            cells[idx].textContent = num === 0 ? '' : num;
+            cells[idx].classList.remove('error');
+
+            if (num !== 0 && num !== sudoku.solution[r][c]) {
+                cells[idx].classList.add('error');
+            }
+
+            checkSudokuComplete();
+        }
+
+        function checkSudokuComplete() {
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    if (sudoku.board[i][j] !== sudoku.solution[i][j]) {
+                        return;
+                    }
+                }
+            }
+            endSudoku(true);
+        }
+
+        function endSudoku(completed = false) {
+            sudoku.running = false;
+            clearInterval(sudoku.timerInterval);
+
+            let playerCorrect = 0;
+            let playerFilled = 0;
+            let playerTotal = 0;
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    if (!sudoku.fixed[i][j]) {
+                        playerTotal++;
+                        if (sudoku.board[i][j] !== 0) {
+                            playerFilled++;
+                            if (isValidCell(i, j)) {
+                                playerCorrect++;
+                            }
+                        }
+                    }
+                }
+            }
+
+            const completionRate = playerTotal > 0 ? Math.round(playerFilled / playerTotal * 100) : 0;
+            const errorCount = playerFilled - playerCorrect;
+            const gameScore = Math.max(0, completionRate - errorCount * 2);
+
+            const attendanceRate = gameState.attendance / 8;
+            const examScore = attendanceRate * 100;
+            const combinedScore = gameScore * 0.6 + examScore * 0.4;
+            const threshold = 60;
+            const happinessChange = Math.round(combinedScore - threshold);
+            changeHappiness(happinessChange);
+
+            let msg = `填写: ${playerFilled}/${playerTotal} (完成率: ${completionRate}%)<br>`;
+            msg += `错误: ${errorCount}题<br>`;
+            msg += `游戏得分: ${gameScore}<br>`;
+            msg += `出勤率: ${(attendanceRate * 100).toFixed(0)}%<br>`;
+            msg += `综合分: ${combinedScore.toFixed(1)}<br>`;
+            msg += `快乐值变化: ${happinessChange >= 0 ? '+' : ''}${happinessChange}`;
+
+            showModal('🎯', completed ? '数独完成！' : '数独结束',
+                `<div class="event-box ${completed ? 'success' : 'warning'}">${msg}</div>`, 'success', () => {
+                    gameState.midtermsTaken = true;
+                    nextStep();
+                });
+        }
+
+        function isValidCell(row, col) {
+            const value = sudoku.board[row][col];
+            if (value === 0) return false;
+
+            for (let i = 0; i < 9; i++) {
+                if (i !== col && sudoku.board[row][i] === value) {
+                    return false;
+                }
+            }
+
+            for (let i = 0; i < 9; i++) {
+                if (i !== row && sudoku.board[i][col] === value) {
+                    return false;
+                }
+            }
+
+            const blockRow = Math.floor(row / 3) * 3;
+            const blockCol = Math.floor(col / 3) * 3;
+            for (let r = blockRow; r < blockRow + 3; r++) {
+                for (let c = blockCol; c < blockCol + 3; c++) {
+                    if (r !== row || c !== col) {
+                        if (sudoku.board[r][c] === value) {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        let reactionGame = {
+            score: 0,
+            playing: false,
+            targetTimeout: null,
+            gameTimeout: null
+        };
+
+        function startReactionGame() {
+            reactionGame.score = 0;
+            reactionGame.playing = true;
+            document.getElementById('reactionScore').textContent = '0';
+            document.getElementById('startReactionBtn').style.display = 'none';
+            document.getElementById('reactionInstruction').style.display = 'none';
+            document.getElementById('reactionTarget').style.display = 'block';
+
+            const target = document.getElementById('reactionTarget');
+            target.onclick = () => {
+                if (reactionGame.playing) {
+                    reactionGame.score++;
+                    document.getElementById('reactionScore').textContent = reactionGame.score;
+                    target.style.display = 'none';
+                    scheduleNextTarget();
+                }
+            };
+
+            scheduleNextTarget();
+
+            reactionGame.gameTimeout = setTimeout(() => {
+                endReactionGame();
+            }, 30000);
+        }
+
+        function scheduleNextTarget() {
+            if (!reactionGame.playing) return;
+            
+            const area = document.getElementById('reactionArea');
+            const target = document.getElementById('reactionTarget');
+            const maxX = area.offsetWidth - 80;
+            const maxY = area.offsetHeight - 80;
+            
+            target.style.left = Math.random() * maxX + 'px';
+            target.style.top = Math.random() * maxY + 'px';
+            target.style.display = 'block';
+
+            reactionGame.targetTimeout = setTimeout(() => {
+                if (target.style.display === 'block') {
+                    target.style.display = 'none';
+                    scheduleNextTarget();
+                }
+            }, 1200);
+        }
+
+        function endReactionGame() {
+            reactionGame.playing = false;
+            clearTimeout(reactionGame.targetTimeout);
+            clearTimeout(reactionGame.gameTimeout);
+            
+            const gameScore = Math.min(100, reactionGame.score * 5);
+            
+            setTimeout(() => {
+                showExamResult(gameScore);
+            }, 500);
+        }
+
+        function showExamResult(gameScore) {
+            const type = gameState.gameMode;
+            const totalClasses = 16;
+            const attendanceRate = gameState.attendance / totalClasses;
+            const examScore = attendanceRate * 100;
+            const combinedScore = gameScore * 0.5 + examScore * 0.5;
+            const threshold = 65;
+            const happinessChange = Math.round(combinedScore - threshold);
+            changeHappiness(happinessChange);
+            gameState.finalsTaken = true;
+
+            showModal('📊', '期末考试成绩',
+                `🎮 反应力得分: ${gameScore}<br>` +
+                `📝 出勤率: ${(attendanceRate * 100).toFixed(0)}%<br>` +
+                `📊 综合分: ${combinedScore.toFixed(1)}<br><br>` +
+                `快乐值变化: ${happinessChange >= 0 ? '+' : ''}${happinessChange}`,
+                happinessChange >= 0 ? 'success' : 'warning', () => {
+                    showEnding('success');
+                });
+        }
+
+        function showEnding(type) {
+            showScreen('resultScreen');
+            
+            const finalHappiness = gameState.happiness;
+            const attendanceRate = (gameState.attendance / 16 * 100).toFixed(1);
+            
+            document.getElementById('finalHappiness').textContent = finalHappiness;
+            document.getElementById('finalAttendance').textContent = attendanceRate + '%';
+
+            let ending;
+            if (finalHappiness <= 0 || type === 'fail') {
+                ending = {
+                    icon: '💀',
+                    title: '退学重开',
+                    grade: 'F',
+                    desc: '你倒在了第 ' + gameState.currentClass + ' 节课。<br>死因：快乐值归零。<br>也许下一次，你应该少翘一点课...'
+                };
+            } else if (finalHappiness <= 50) {
+                ending = {
+                    icon: '😵',
+                    title: '崩溃边缘',
+                    grade: 'D',
+                    desc: '你坚持到了最后。<br>虽然人还在学校，但灵魂已经提交了休假申请。<br>老师对你的唯一印象是：那家伙总是眼神迷离。'
+                };
+            } else if (finalHappiness <= 100) {
+                ending = {
+                    icon: '🤔',
+                    title: '勉强毕业',
+                    grade: 'C',
+                    desc: '你以一种微妙的状态混完了这个学期。<br>老师记得你，同学也记得你。<br>学位证书...大概是真的吧。'
+                };
+            } else if (finalHappiness <= 150) {
+                ending = {
+                    icon: '😎',
+                    title: '平衡大师',
+                    grade: 'B',
+                    desc: '你精准地游走在学习与摸鱼之间。<br>该出现时出现，该消失时消失。<br>同学们都说你是个传奇。'
+                };
+            } else if (finalHappiness <= 200) {
+                ending = {
+                    icon: '🎉',
+                    title: '快乐学霸',
+                    grade: 'A',
+                    desc: '你不仅学到了知识，还保住了快乐。<br>这在校园历史上极其罕见。<br>老师拿你当优秀代表，同学们羡慕嫉妒恨。'
+                };
+            } else {
+                ending = {
+                    icon: '👑',
+                    title: '校园传说',
+                    grade: 'S',
+                    desc: '你翘过课，考过高分，躲过点名，还活得很快乐。<br>多年以后，学校里仍流传着你的故事。<br>传说你从未挂科——以一种神秘的方式。'
+                };
+            }
+
+            document.getElementById('endingIcon').textContent = ending.icon;
+            document.getElementById('endingTitle').textContent = ending.title;
+            document.getElementById('endingDesc').innerHTML = ending.desc;
+            document.getElementById('finalGrade').textContent = ending.grade;
+
+            if (finalHappiness > highScore) {
+                highScore = finalHappiness;
+                localStorage.setItem('classSimulatorHighScore2', highScore);
+                document.getElementById('highScore').textContent = highScore;
+                showNotification('🏆 新纪录！', 'success');
+            }
+        }
+
+        function goHome() {
+            showScreen('startScreen');
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
